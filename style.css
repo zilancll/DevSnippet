@@ -368,6 +368,8 @@ code {
 .btn-small { padding: 6px 9px; font-size: 0.78rem; white-space: nowrap; }
 .btn-run { padding: 7px 12px; background: #166534; border-color: #15803d; white-space: nowrap; }
 .btn-secondary:hover, .btn-small:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.btn-favorite.is-favorite { color: #fda4af; border-color: #be123c; }
+.btn-favorite.is-favorite:hover { color: #fff; background: #9f1239; }
 .btn-run:hover { background: #15803d; }
 .btn-danger { color: #fca5a5; }
 .btn-danger:hover { color: #fff; background: #b91c1c; border-color: #b91c1c; }
