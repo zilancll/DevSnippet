@@ -7,6 +7,7 @@ const languageNames = {
 };
 
 const favoriteStorageKey = "devsnippet:favorites";
+const snippetsStorageKey = "devsnippet:snippets";
 const snippetsContainer = document.getElementById("snippetsContainer");
 const searchInput = document.getElementById("searchInput");
 const workspaceSelect = document.getElementById("workspaceSelect");
@@ -16,6 +17,7 @@ const storageStatus = document.getElementById("storageStatus");
 const notice = document.getElementById("appNotice");
 
 let snippets = [];
+let usingLocalStorage = window.location.protocol === "file:";
 let selectedLanguage = "all";
 let noticeTimeout;
 
@@ -208,6 +210,50 @@ function updateLanguageCounts() {
     });
 }
 
+function getSnippetsStorageKey(workspace = workspaceSelect.value) {
+    return `${snippetsStorageKey}:${workspace}`;
+}
+
+function readLocalSnippets(workspace = workspaceSelect.value) {
+    const storedSnippets = localStorage.getItem(getSnippetsStorageKey(workspace));
+    if (!storedSnippets) return [];
+
+    const parsedSnippets = JSON.parse(storedSnippets);
+    if (!Array.isArray(parsedSnippets)) {
+        throw new Error("Snippet verisi beklenen biçimde değil.");
+    }
+    return parsedSnippets;
+}
+
+function writeLocalSnippets(snippetList, workspace = workspaceSelect.value) {
+    localStorage.setItem(getSnippetsStorageKey(workspace), JSON.stringify(snippetList));
+}
+
+function persistLocalSnippet(snippet) {
+    const localSnippets = readLocalSnippets();
+    const existingIndex = localSnippets.findIndex(item => item.id === snippet.id);
+    if (existingIndex === -1) {
+        localSnippets.push(snippet);
+    } else {
+        localSnippets[existingIndex] = snippet;
+    }
+    writeLocalSnippets(localSnippets);
+}
+
+function loadLocalSnippets() {
+    usingLocalStorage = true;
+    try {
+        snippets = readLocalSnippets();
+        storageStatus.textContent = "Yerel depolama kullanılıyor (backend çevrimdışı).";
+    } catch (error) {
+        console.error("Yerel snippet'lar okunamadı:", error);
+        snippets = [];
+        storageStatus.textContent = "Yerel depolama okunamadı.";
+        showToast("Snippet'lar yüklenemedi. Tarayıcı depolama ayarlarını kontrol edin.", true);
+    }
+    filterSnippets();
+}
+
 function filterSnippets() {
     const searchTerm = searchInput.value.trim().toLocaleLowerCase("tr");
     const sortOrder = document.getElementById("sortBy").value;
@@ -244,19 +290,38 @@ function filterSnippets() {
 }
 
 async function loadSnippets() {
+    if (window.location.protocol === "file:") {
+        loadLocalSnippets();
+        return;
+    }
+
     storageStatus.textContent = "Snippet'lar yükleniyor...";
     try {
         const response = await fetch(`/api/snippets?workspace=${encodeURIComponent(workspaceSelect.value)}`);
         if (!response.ok) throw new Error(`Sunucu ${response.status} yanıtı verdi.`);
-        snippets = await response.json();
-        storageStatus.textContent = "Yerel depolama kullanılıyor.";
+        const loadedSnippets = await response.json();
+        if (!Array.isArray(loadedSnippets)) throw new Error("Sunucu geçersiz snippet verisi döndürdü.");
+        let cachedSnippets = [];
+        try {
+            cachedSnippets = readLocalSnippets();
+        } catch (error) {
+            console.error("Yerel snippet önbelleği okunamadı:", error);
+        }
+        const snippetsById = new Map(cachedSnippets.map(snippet => [snippet.id, snippet]));
+        loadedSnippets.forEach(snippet => snippetsById.set(snippet.id, snippet));
+        snippets = [...snippetsById.values()];
+        usingLocalStorage = false;
+        storageStatus.textContent = "Backend kullanılıyor; yerel yedek güncel tutuluyor.";
+        try {
+            writeLocalSnippets(snippets);
+        } catch (error) {
+            console.error("Snippet yedeği yerel depolamaya yazılamadı:", error);
+            showToast("Backend çalışıyor ancak yerel yedek kaydedilemedi.", true);
+        }
         filterSnippets();
     } catch (error) {
-        console.error("Snippet'lar yüklenemedi:", error);
-        snippets = [];
-        storageStatus.textContent = "Snippet'lar yüklenemedi.";
-        filterSnippets();
-        showToast("Kod parçacıkları yüklenemedi. Sunucu bağlantısını kontrol edin.", true);
+        console.warn("Backend'e ulaşılamadı; yerel depolama kullanılacak:", error);
+        loadLocalSnippets();
     }
 }
 
@@ -301,6 +366,22 @@ async function handleFormSubmit(event) {
         versions: [{ version: "1.0", date: today, code: document.getElementById("formCode").value }]
     };
 
+    if (usingLocalStorage || window.location.protocol === "file:") {
+        try {
+            persistLocalSnippet(snippet);
+            snippets = readLocalSnippets();
+            storageStatus.textContent = "Yerel depolama kullanılıyor.";
+            document.getElementById("addSnippetForm").reset();
+            closeModal("addModal");
+            filterSnippets();
+            showToast("Kod parçacığı yerel depolamaya kaydedildi.");
+        } catch (error) {
+            console.error("Snippet yerel depolamaya kaydedilemedi:", error);
+            showToast("Snippet kaydedilemedi. Tarayıcı depolama alanını kontrol edin.", true);
+        }
+        return;
+    }
+
     try {
         const response = await fetch("/api/snippets", {
             method: "POST",
@@ -308,13 +389,31 @@ async function handleFormSubmit(event) {
             body: JSON.stringify(snippet)
         });
         if (!response.ok) throw new Error(`Sunucu ${response.status} yanıtı verdi.`);
+        snippets = [...snippets, snippet];
+        try {
+            writeLocalSnippets(snippets);
+        } catch (storageError) {
+            console.error("Snippet yedeği yerel depolamaya yazılamadı:", storageError);
+        }
         document.getElementById("addSnippetForm").reset();
         closeModal("addModal");
         await loadSnippets();
         showToast("Kod parçacığı kaydedildi.");
     } catch (error) {
-        console.error("Snippet kaydedilemedi:", error);
-        showToast("Kod parçacığı kaydedilemedi. Lütfen tekrar deneyin.", true);
+        console.warn("Backend'e snippet kaydedilemedi; yerel depolamaya geçiliyor:", error);
+        try {
+            persistLocalSnippet(snippet);
+            snippets = readLocalSnippets();
+            usingLocalStorage = true;
+            storageStatus.textContent = "Yerel depolama kullanılıyor (backend çevrimdışı).";
+            document.getElementById("addSnippetForm").reset();
+            closeModal("addModal");
+            filterSnippets();
+            showToast("Backend'e ulaşılamadı; snippet yerel depolamaya kaydedildi.");
+        } catch (storageError) {
+            console.error("Snippet yerel depolamaya kaydedilemedi:", storageError);
+            showToast("Snippet kaydedilemedi. Tarayıcı depolama alanını kontrol edin.", true);
+        }
     }
 }
 
