@@ -23,7 +23,7 @@
 ### 4. Hata Çözümü ve Yapılandırma
 * **Soru / İstem:** "GitHub Pages üzerinden projeyi yayınlarken static dosyaların doğru yüklenmesi için dosya dizini nasıl olmalı?"
 * **Alınan Destek:** `index.html` dosya ismi standartları ve dosya yolları kontrol edildi.
-### 5.AI Kullanım Logu (DevSnippet)
+### 5. AI Kullanım Logu (DevSnippet)
 
 ## Kullanılan Yapay Zekâ Araçları
 - **Antigravity (IDE / Kodlama Ajanı):** Admin paneli, API/senkronizasyon entegrasyonu ve AI asistan arayüzünün oluşturulması.
@@ -36,6 +36,5 @@
 ## Yapay Zekâdan Nasıl Yararlandım?
 - Mevcut `index.html` ve `app.js` yapısını bozmadan ortak anahtarlarla senkronizasyon kurgulamak için adım adım istemler verdim.
 - Tarayıcıda CRUD, arama, `F5` kalıcılığı ve AI paneli çıktılarını test edip çıkan uyarı ve eksikleri iteratif olarak düzelttim.
----
 ## Özet
 Proje geliştirme sürecinde yapay zeka; mimari yapı oluşturma, CSS düzenlemeleri ve Vanilla JS ile `localStorage` veri entegrasyonu aşamalarında danışman ve asistan olarak kullanılmıştır.
