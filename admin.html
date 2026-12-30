@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevSnippet | Yönetim Paneli (Admin)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261230">
+    <link rel="stylesheet" href="admin.css?v=20261230">
+</head>
+<body class="admin-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <div class="admin-shell">
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Yönetim Paneli Navigasyonu">
+            <div class="sidebar-brand">
+                <a href="index.html" class="logo">
+                    <i class="fa-solid fa-code"></i>
+                    <span>Dev<b>Snippet</b></span>
+                </a>
+                <span class="admin-pill">Admin</span>
+            </div>
+
+            <nav class="admin-nav">
+                <span class="nav-group-label">Yönetim Menüsü</span>
+                <button type="button" class="admin-nav-btn active" data-section="dashboard">
+                    <span class="nav-btn-left"><i class="fa-solid fa-chart-pie"></i> Dashboard</span>
+                </button>
+                <button type="button" class="admin-nav-btn" data-section="form">
+                    <span class="nav-btn-left"><i class="fa-solid fa-plus-circle"></i> Yeni Kayıt Ekle</span>
+                </button>
+                <button type="button" class="admin-nav-btn" data-section="list">
+                    <span class="nav-btn-left"><i class="fa-solid fa-table-list"></i> Kayıt Listesi</span>
+                    <span class="count-badge" id="navTotalCount">0</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sync-pill" id="syncStatusPill" title="Veriler ortak localStorage ile senkronize edilir">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>localStorage Senkron</span>
+                </div>
+                <a href="index.html" class="btn btn-return-site full-width">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Siteye Dön
+                </a>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="topbar-left">
+                    <button type="button" class="btn-icon mobile-menu-btn" id="mobileMenuBtn" aria-label="Menüyü aç/kapat">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                        <p class="page-subtitle" id="pageSubtitle">DevSnippet kütüphanesine ait genel istatistikler ve son hareketler</p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <div class="packs-dropdown" id="adminPacksDropdown">
+                        <button type="button" class="btn btn-secondary btn-packs" id="adminPacksToggle" aria-expanded="false" aria-haspopup="menu">
+                            <i class="fa-solid fa-box-open"></i> Hazır Paketler <i class="fa-solid fa-chevron-down packs-caret"></i>
+                        </button>
+                        <div class="packs-menu" id="adminPacksMenu" role="menu" hidden></div>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="topbarNewBtn">
+                        <i class="fa-solid fa-plus"></i> Yeni Snippet
+                    </button>
+                    <a href="index.html" class="btn btn-secondary btn-site-link">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Ana Siteye Dön
+                    </a>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- 1. DASHBOARD SECTION -->
+                <section id="section-dashboard" class="admin-section active" aria-label="Dashboard">
+                    <div class="stats-grid">
+                        <article class="stat-card">
+                            <div class="stat-icon stat-icon-primary">
+                                <i class="fa-solid fa-code"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">Toplam Snippet Sayısı</span>
+                                <strong class="stat-value" id="statTotal">0</strong>
+                                <span class="stat-meta" id="statWorkspaceBreakdown">Kişisel: 0 • Ekip: 0</span>
+                            </div>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-icon stat-icon-purple">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">Toplam Dil / Kategori</span>
+                                <strong class="stat-value" id="statLanguages">0</strong>
+                                <span class="stat-meta" id="statLanguagesSub">5 desteklenen kategori</span>
+                            </div>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-icon stat-icon-rose">
+                                <i class="fa-solid fa-heart"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">Favori Sayısı</span>
+                                <strong class="stat-value" id="statFavorites">0</strong>
+                                <span class="stat-meta">Ana sitede favorilenenler</span>
+                            </div>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-icon stat-icon-emerald">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">Son Eklenen Kayıt</span>
+                                <strong class="stat-value stat-value-text" id="statLatestTitle">Henüz kayıt yok</strong>
+                                <span class="stat-meta" id="statLatestMeta">—</span>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="admin-panel-card">
+                            <div class="panel-card-header">
+                                <div>
+                                    <h2><i class="fa-solid fa-clock"></i> Son Eklenen Kayıtlar</h2>
+                                    <p class="panel-subtitle">Kütüphanedeki en güncel kod parçacıkları</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm-action" id="viewAllRecordsBtn">
+                                    Tümünü Gör <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            <div class="table-wrapper">
+                                <table class="admin-table compact-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Başlık</th>
+                                            <th>Dil</th>
+                                            <th>Alan</th>
+                                            <th>Tarih</th>
+                                            <th class="text-right">İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="empty-panel-state" id="recentEmptyState" hidden>
+                                <i class="fa-regular fa-folder-open"></i>
+                                <p>Henüz kayıtlı kod parçacığı bulunmuyor.</p>
+                                <button type="button" class="btn btn-primary btn-sm-action" id="emptyAddBtn">
+                                    <i class="fa-solid fa-plus"></i> İlk Snippet'ı Ekle
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="admin-panel-card">
+                            <div class="panel-card-header">
+                                <div>
+                                    <h2><i class="fa-solid fa-chart-bar"></i> Dil Dağılımı</h2>
+                                    <p class="panel-subtitle">Kategorilere göre kayıt yoğunluğu</p>
+                                </div>
+                            </div>
+                            <div class="lang-breakdown-list" id="langBreakdownList"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CREATE / UPDATE FORM SECTION -->
+                <section id="section-form" class="admin-section" aria-label="Kayıt Formu">
+                    <div class="admin-panel-card form-card">
+                        <div class="panel-card-header">
+                            <div class="form-header-title">
+                                <h2 id="formSectionTitle"><i class="fa-solid fa-code-commit"></i> Yeni Snippet Ekle</h2>
+                                <span class="edit-mode-badge" id="editModeBadge" hidden>
+                                    <i class="fa-solid fa-pen-to-square"></i> Düzenleme Modu: <code id="editModeIdText"></code>
+                                </span>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm-action" id="cancelEditTopBtn" hidden>
+                                <i class="fa-solid fa-xmark"></i> Düzenlemeyi İptal Et
+                            </button>
+                        </div>
+
+                        <div class="form-alert" id="formErrorSummary" role="alert" hidden>
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <div id="formErrorSummaryText"></div>
+                        </div>
+
+                        <div class="admin-ai-bar">
+                            <div class="admin-ai-bar-left">
+                                <button type="button" class="btn btn-secondary btn-ai btn-sm-action" id="aiFillFormBtn">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur (Başlık/Etiket)
+                                </button>
+                                <span class="ai-mode-badge is-local" id="adminAiModeBadge">Yerel AI Modu</span>
+                            </div>
+                            <span class="admin-ai-hint">Kodu yapıştırıp tıklayın; dil, başlık ve etiketler otomatik dolsun.</span>
+                        </div>
+
+                        <div class="admin-ai-preview" id="adminAiPreview" hidden>
+                            <div class="admin-ai-preview-head">
+                                <span id="adminAiPreviewTitle"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Öneri Özeti</span>
+                                <button type="button" class="btn-small" id="closeAdminAiPreviewBtn" aria-label="Önizlemeyi kapat">&times;</button>
+                            </div>
+                            <div id="adminAiPreviewBody"></div>
+                        </div>
+
+                        <form id="adminSnippetForm" novalidate>
+                            <input type="hidden" id="editSnippetId" value="">
+                            <input type="hidden" id="editOriginalWorkspace" value="">
+
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label for="adminTitle">Başlık <span class="required-star">*</span></label>
+                                    <input type="text" id="adminTitle" name="title" maxlength="120" placeholder="Örn: C# MySQL Bağlantı Sınıfı" autocomplete="off">
+                                    <span class="field-error" id="errTitle"></span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="adminLanguage">Dil / Kategori <span class="required-star">*</span></label>
+                                    <select id="adminLanguage" name="language">
+                                        <option value="">Dil / Kategori seçiniz...</option>
+                                        <option value="csharp">C# / .NET</option>
+                                        <option value="python">Python</option>
+                                        <option value="sql">SQL / MySQL</option>
+                                        <option value="javascript">JavaScript</option>
+                                        <option value="htmlcss">HTML & CSS</option>
+                                    </select>
+                                    <span class="field-error" id="errLanguage"></span>
+                                </div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label for="adminWorkspace">Çalışma Alanı <span class="required-star">*</span></label>
+                                    <select id="adminWorkspace" name="workspace">
+                                        <option value="personal">Kişisel Snippet'lar</option>
+                                        <option value="team">Ekip / Takım Snippet'ları</option>
+                                    </select>
+                                    <span class="field-error" id="errWorkspace"></span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="adminTags">Etiketler <span class="optional-hint">(virgülle ayrılmış)</span></label>
+                                    <input type="text" id="adminTags" name="tags" maxlength="200" placeholder="Örn: veritabanı, async, api, crud" autocomplete="off">
+                                    <span class="field-hint">Birden fazla etiketi virgül (,) ile ayırın.</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="adminDescription">Açıklama / Kullanım Amacı</label>
+                                <input type="text" id="adminDescription" name="description" maxlength="500" placeholder="Bu kod parçacığının ne işe yaradığını kısaca açıklayın...">
+                                <span class="field-error" id="errDescription"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="adminCode">Kod İçeriği <span class="required-star">*</span></label>
+                                <textarea id="adminCode" name="code" rows="10" class="code-input" placeholder="Kod parçacığınızı buraya yazın veya yapıştırın..."></textarea>
+                                <span class="field-error" id="errCode"></span>
+                            </div>
+
+                            <div class="form-footer-actions">
+                                <div class="form-footer-left">
+                                    <button type="button" class="btn btn-secondary" id="resetFormBtn">
+                                        <i class="fa-solid fa-eraser"></i> Temizle
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="cancelEditBtn" hidden>
+                                        <i class="fa-solid fa-ban"></i> İptal
+                                    </button>
+                                </div>
+                                <button type="submit" class="btn btn-primary" id="submitSnippetBtn">
+                                    <i class="fa-solid fa-floppy-disk"></i> Kaydet
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 3. READ / TABLE LIST SECTION -->
+                <section id="section-list" class="admin-section" aria-label="Kayıt Listesi">
+                    <div class="admin-panel-card">
+                        <div class="panel-card-header list-header">
+                            <div>
+                                <h2><i class="fa-solid fa-table-list"></i> Tüm Snippet Kayıtları</h2>
+                                <p class="panel-subtitle" id="tableResultCount">Toplam 0 kayıt listeleniyor</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm-action" id="listAddBtn">
+                                <i class="fa-solid fa-plus"></i> Yeni Kayıt Ekle
+                            </button>
+                        </div>
+
+                        <div class="table-toolbar">
+                            <div class="search-bar table-search">
+                                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                                <input type="text" id="tableSearchInput" placeholder="ID, başlık, dil veya etiket ile anlık ara..." autocomplete="off">
+                                <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Aramayı temizle" hidden>
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div class="toolbar-filters">
+                                <select id="tableLangFilter" class="control-select" aria-label="Dile göre filtrele">
+                                    <option value="all">Tüm Diller</option>
+                                    <option value="csharp">C# / .NET</option>
+                                    <option value="python">Python</option>
+                                    <option value="sql">SQL / MySQL</option>
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="htmlcss">HTML & CSS</option>
+                                </select>
+                                <select id="tableWorkspaceFilter" class="control-select" aria-label="Çalışma alanına göre filtrele">
+                                    <option value="all">Tüm Çalışma Alanları</option>
+                                    <option value="personal">Kişisel</option>
+                                    <option value="team">Ekip / Takım</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="admin-table" id="snippetsTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Başlık & Etiketler</th>
+                                        <th>Dil / Kategori</th>
+                                        <th>Çalışma Alanı</th>
+                                        <th>Tarih</th>
+                                        <th class="text-right">İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="snippetsTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="empty-panel-state" id="tableEmptyState" hidden>
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <p id="tableEmptyText">Kayıt bulunamadı.</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div class="modal" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-content delete-modal-content">
+            <button type="button" class="close-btn" id="closeDeleteModalBtn" aria-label="Kapat">&times;</button>
+            <div class="delete-modal-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 id="deleteModalTitle">Kaydı Silmeyi Onayla</h2>
+            <p class="delete-modal-message">Bu kaydı silmek istediğinize emin misiniz? Bu işlem geri alınamaz ve ana web sitesinden de kalıcı olarak kaldırılır.</p>
+            <div class="delete-target-preview">
+                <span class="id-badge" id="deleteTargetId"></span>
+                <strong id="deleteTargetTitle"></strong>
+            </div>
+            <div class="modal-actions delete-modal-actions">
+                <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Vazgeç</button>
+                <button type="button" class="btn btn-danger-solid" id="confirmDeleteBtn">
+                    <i class="fa-solid fa-trash-can"></i> Evet, Sil
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-notice" id="adminNotice" role="status" aria-live="polite"></div>
+
+    <script src="ai-assistant.js?v=20261230"></script>
+    <script src="admin.js?v=20261230"></script>
+</body>
+</html>

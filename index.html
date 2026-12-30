@@ -6,7 +6,7 @@
     <title>DevSnippet | Kod Parçacığı Kütüphanesi</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261230">
 </head>
 <body>
     <header class="navbar">
@@ -17,6 +17,8 @@
                 <input type="text" id="searchInput" placeholder="Snippet başlığı, dil veya etiket ara...">
             </div>
             <div class="nav-actions">
+                <button type="button" class="btn btn-secondary btn-ai-nav" id="openAiDrawerBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Asistan</button>
+                <a href="admin.html" class="btn btn-secondary btn-admin-link"><i class="fa-solid fa-shield-halved"></i> Admin Paneli</a>
                 <button class="btn btn-secondary" onclick="exportSnippets()"><i class="fa-solid fa-download"></i> Yedekle</button>
                 <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()"><i class="fa-solid fa-upload"></i> Yükle</button>
                 <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -58,12 +60,20 @@
         <section class="content-area">
             <div class="section-header">
                 <h2>Kod Parçacıkları (<span id="snippetCount">0</span>)</h2>
-                <div class="sort-wrapper">
-                    <label for="sortBy"><i class="fa-solid fa-sort"></i> Sırala:</label>
-                    <select id="sortBy" onchange="filterSnippets()"><option value="newest">En Yeniler</option><option value="oldest">En Eskiler</option></select>
+                <div class="section-controls">
+                    <div class="packs-dropdown" id="starterPacksDropdown">
+                        <button type="button" class="btn-small btn-packs" id="starterPacksToggle" aria-expanded="false" aria-haspopup="menu">
+                            <i class="fa-solid fa-box-open"></i> Hazır Paketler <i class="fa-solid fa-chevron-down packs-caret"></i>
+                        </button>
+                        <div class="packs-menu" id="starterPacksMenu" role="menu" hidden></div>
+                    </div>
+                    <div class="sort-wrapper">
+                        <label for="sortBy"><i class="fa-solid fa-sort"></i> Sırala:</label>
+                        <select id="sortBy" onchange="filterSnippets()"><option value="newest">En Yeniler</option><option value="oldest">En Eskiler</option></select>
+                    </div>
                 </div>
             </div>
-            <p class="storage-status" id="storageStatus" role="status">Yerel depolama kullanılıyor.</p>
+            <p class="storage-status" id="storageStatus" role="status">Backend kontrol ediliyor; yerel depolama yedeği kullanılacak.</p>
             <div class="snippets-grid" id="snippetsContainer"></div>
         </section>
     </main>
@@ -95,7 +105,105 @@
         </div>
     </div>
 
+    <div class="modal" id="focusSnippetModal" role="dialog" aria-modal="true" aria-labelledby="focusModalTitle">
+        <div class="modal-content focus-modal-content">
+            <button type="button" class="close-btn" onclick="closeFocusModal()" aria-label="Kapat">&times;</button>
+            <div class="focus-modal-meta" id="focusModalMeta"></div>
+            <h2 id="focusModalTitle" class="focus-modal-title"></h2>
+            <p id="focusModalDesc" class="snippet-desc" hidden></p>
+            <div id="focusModalTags" class="snippet-tags" hidden></div>
+            <pre class="focus-modal-pre"><code id="focusModalCode"></code></pre>
+            <div class="modal-actions focus-modal-actions">
+                <div class="focus-modal-left">
+                    <button type="button" class="btn-small btn-ai" id="focusAiExplainBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Açıkla</button>
+                    <button type="button" class="btn-small btn-favorite" id="focusFavoriteBtn"><i class="fa-regular fa-heart"></i> Favori</button>
+                    <button type="button" class="btn-small btn-share" id="focusShareBtn"><i class="fa-solid fa-link"></i> Linki Kopyala</button>
+                    <button type="button" class="btn-copy" id="focusCopyBtn"><i class="fa-regular fa-copy"></i> Kopyala</button>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="closeFocusModal()">Listeye Dön</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ai-drawer-backdrop" id="aiDrawerBackdrop" aria-hidden="true"></div>
+    <aside class="ai-drawer" id="aiDrawer" role="dialog" aria-modal="true" aria-labelledby="aiDrawerTitle" aria-hidden="true">
+        <div class="ai-drawer-header">
+            <div class="ai-drawer-title-group">
+                <h2 id="aiDrawerTitle"><i class="fa-solid fa-wand-magic-sparkles"></i> DevSnippet AI</h2>
+                <span class="ai-mode-badge is-local" id="aiModeBadge">Yerel AI Modu</span>
+            </div>
+            <button type="button" class="ai-close-btn" id="closeAiDrawerBtn" aria-label="AI panelini kapat">&times;</button>
+        </div>
+
+        <div class="ai-tabs" role="tablist">
+            <button type="button" class="ai-tab-btn active" data-ai-tab="explain" role="tab" aria-selected="true"><i class="fa-solid fa-code"></i> Kod Açıkla</button>
+            <button type="button" class="ai-tab-btn" data-ai-tab="search" role="tab" aria-selected="false"><i class="fa-solid fa-magnifying-glass-chart"></i> Akıllı Arama</button>
+            <button type="button" class="ai-tab-btn" data-ai-tab="settings" role="tab" aria-selected="false"><i class="fa-solid fa-sliders"></i> Ayarlar</button>
+        </div>
+
+        <div class="ai-drawer-body">
+            <div class="ai-fallback-note" id="aiFallbackNotice" hidden></div>
+
+            <!-- Tab 1: Kod Açıklayıcı -->
+            <div class="ai-tab-panel active" id="aiTab-explain" role="tabpanel">
+                <div class="ai-select-row">
+                    <label for="aiSnippetSelect">Analiz edilecek snippet</label>
+                    <select id="aiSnippetSelect" class="control-select"></select>
+                </div>
+                <div id="aiExplainOutput" class="ai-explain-output">
+                    <p class="ai-empty-msg">Açıklamak için bir kod kartındaki <b>AI Açıkla</b> butonuna tıklayın veya yukarıdan bir snippet seçin.</p>
+                </div>
+            </div>
+
+            <!-- Tab 2: Akıllı Arama -->
+            <div class="ai-tab-panel" id="aiTab-search" role="tabpanel" hidden>
+                <form class="ai-search-form" id="aiSmartSearchForm">
+                    <input type="text" id="aiSmartSearchInput" placeholder="Doğal dille ara: ör. sql select, döngü, api..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary btn-sm-ai" id="aiSmartSearchBtn">Ara</button>
+                </form>
+                <div class="ai-quick-chips" id="aiQuickChips">
+                    <button type="button" class="ai-chip-btn" data-query="sql select">sql select</button>
+                    <button type="button" class="ai-chip-btn" data-query="döngü">döngü</button>
+                    <button type="button" class="ai-chip-btn" data-query="api">api</button>
+                    <button type="button" class="ai-chip-btn" data-query="flexbox ortalama">flexbox</button>
+                    <button type="button" class="ai-chip-btn" data-query="hata yakalama">hata yakalama</button>
+                </div>
+                <div id="aiSmartSearchResults" class="ai-search-results">
+                    <p class="ai-empty-msg">Sorgu yazın; yerel TF-IDF ve dil kalıpları motoru en alakalı snippet'ları puanlayıp önersin.</p>
+                </div>
+            </div>
+
+            <!-- Tab 3: İsteğe Bağlı API Ayarları -->
+            <div class="ai-tab-panel" id="aiTab-settings" role="tabpanel" hidden>
+                <p class="ai-settings-info">
+                    Varsayılan olarak harici anahtar gerekmeden <b>Yerel AI Modu</b> sıfır hatayla çalışır. İsterseniz kendi OpenAI uyumlu veya Gemini API ucunuzu aşağıdan ekleyebilirsiniz; ağ/CORS/500 hatası olursa otomatik olarak yerel moda düşer.
+                </p>
+                <form id="aiSettingsForm" class="ai-settings-form">
+                    <div class="form-group">
+                        <label for="aiEndpointInput">API Endpoint URL (İsteğe bağlı)</label>
+                        <input type="url" id="aiEndpointInput" placeholder="Örn: https://api.openai.com/v1/chat/completions">
+                    </div>
+                    <div class="form-group">
+                        <label for="aiApiKeyInput">API Anahtarı (İsteğe bağlı)</label>
+                        <input type="password" id="aiApiKeyInput" placeholder="sk-..." autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="aiModelInput">Model Adı (İsteğe bağlı)</label>
+                        <input type="text" id="aiModelInput" placeholder="Örn: gpt-4o-mini">
+                    </div>
+                    <div class="ai-settings-actions">
+                        <button type="button" class="btn btn-secondary" id="resetAiSettingsBtn">Yerel Moda Sıfırla</button>
+                        <button type="submit" class="btn btn-primary" id="saveAiSettingsBtn">Ayarları Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="app-notice" id="appNotice" role="status" aria-live="polite"></div>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
-    <script src="app.js"></script>
+    <script src="ai-assistant.js?v=20261230"></script>
+    <script src="app.js?v=20261230"></script>
 </body>
 </html>
